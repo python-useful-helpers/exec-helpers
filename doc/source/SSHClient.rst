@@ -480,6 +480,25 @@ API: SSHClient and SSHAuth.
 
         .. versionadded:: 8.4.0
 
+    .. py:method:: listdir(path)
+
+        List the names of the entries in a directory using SFTP session.
+
+        It works like `os.listdir`.
+        The names are in arbitrary order, and the special entries ``.`` and ``..`` are left out.
+
+        :param path: directory path
+        :type path: ``str | pathlib.PurePath``
+        :return: names of the directory entries, without the directory path
+        :rtype: ``list[str]``
+        :raises OSError: the directory does not exist, is not a directory, or the server refused the request.
+            SSH session was closed and the reconnect failed with a socket error
+        :raises ConnectionError: SSH session was closed and the reconnect failed
+        :raises paramiko.SSHException: SFTP connection failed, or the reconnect failed with a paramiko error
+        :raises UnicodeDecodeError: an entry name is not valid UTF-8
+
+        .. versionadded:: 8.4.0
+
     .. py:method:: utime(path, times=None):
 
         Set atime, mtime.

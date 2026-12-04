@@ -2020,6 +2020,26 @@ class SSHClientBase(api.ExecHelper):
         """
         return self._sftp.lstat(pathlib.PurePath(path).as_posix())
 
+    def listdir(self, path: SupportPathT) -> list[str]:
+        """List the names of the entries in a directory using SFTP session.
+
+        It works like `os.listdir`.
+        The names are in arbitrary order, and the special entries ``.`` and ``..`` are left out.
+
+        :param path: Directory path.
+        :type path: str | pathlib.PurePath
+        :return: names of the directory entries, without the directory path.
+        :rtype: list[str]
+        :raises OSError: The directory does not exist, is not a directory, or the server refused the request.
+            SSH session was closed and the reconnect failed with a socket error.
+        :raises ConnectionError: SSH session was closed and the reconnect failed.
+        :raises paramiko.SSHException: SFTP connection failed, or the reconnect failed with a paramiko error.
+        :raises UnicodeDecodeError: An entry name is not valid UTF-8.
+
+        .. versionadded:: 8.4.0
+        """
+        return self._sftp.listdir(pathlib.PurePath(path).as_posix())
+
     def utime(self, path: SupportPathT, times: tuple[int, int] | None = None) -> None:
         """Set atime, mtime.
 

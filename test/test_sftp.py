@@ -324,6 +324,7 @@ def test_download(mocker, tmp_path, sftp_client, remote_isdir, remote_exists, do
 
 SFTP_CALLS = [
     pytest.param("lstat", (pathlib.PurePath("/etc/link"),), {}, "lstat", ("/etc/link",), id="lstat"),
+    pytest.param("listdir", (pathlib.PurePath("/etc"),), {}, "listdir", ("/etc",), id="listdir"),
     pytest.param("sftp_mkdir", ("/tmp/new",), {}, "mkdir", ("/tmp/new", 0o777), id="sftp_mkdir"),
     pytest.param(
         "sftp_mkdir",
@@ -348,9 +349,9 @@ SFTP_CALLS = [
 
 @pytest.mark.parametrize(("method", "args", "kwargs", "sftp_method", "sftp_args"), SFTP_CALLS)
 def test_sftp_call(sftp_client, method, args, kwargs, sftp_method, sftp_args) -> None:
-    """The call is passed to the SFTP session with POSIX paths, and lstat returns its result."""
+    """The call is passed to the SFTP session with POSIX paths, and a query returns its result."""
     ssh, sftp = sftp_client
-    expected = sftp.lstat.return_value if method == "lstat" else None
+    expected = getattr(sftp, sftp_method).return_value if method in {"lstat", "listdir"} else None
 
     assert getattr(ssh, method)(*args, **kwargs) is expected
     getattr(sftp, sftp_method).assert_called_once_with(*sftp_args)
