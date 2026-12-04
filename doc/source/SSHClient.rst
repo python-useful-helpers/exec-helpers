@@ -465,6 +465,21 @@ API: SSHClient and SSHAuth.
         :return: stat like information for remote path
         :rtype: ``paramiko.sftp_attr.SFTPAttributes``
 
+    .. py:method:: lstat(path)
+
+        Get stat info for path without following symlinks.
+
+        :param path: filesystem object path
+        :type path: ``str | pathlib.PurePath``
+        :return: stat like information for the remote path itself, a symbolic link included
+        :rtype: ``paramiko.sftp_attr.SFTPAttributes``
+        :raises OSError: the path does not exist, or the server refused the request.
+            SSH session was closed and the reconnect failed with a socket error
+        :raises ConnectionError: SSH session was closed and the reconnect failed
+        :raises paramiko.SSHException: SFTP connection failed, or the reconnect failed with a paramiko error
+
+        .. versionadded:: 8.4.0
+
     .. py:method:: utime(path, times=None):
 
         Set atime, mtime.
@@ -536,6 +551,72 @@ API: SSHClient and SSHAuth.
         :type path: ``str``
         :param mode: new permissions
         :type mode: ``int``
+
+    .. py:method:: sftp_mkdir(path, *, mode=0o777)
+
+        Create one directory using SFTP session.
+
+        It works like `os.mkdir`.
+        Missing parent directories are not created, and an existing path is an error.
+        :meth:`mkdir` is the command-based form that creates the parents and accepts an existing directory.
+
+        :param path: directory path
+        :type path: ``str | pathlib.PurePath``
+        :param mode: permissions of the new directory. The server may apply its umask to them
+        :type mode: ``int``
+        :raises OSError: the path exists, its parent is missing, or the server refused the request.
+            SSH session was closed and the reconnect failed with a socket error
+        :raises ConnectionError: SSH session was closed and the reconnect failed
+        :raises paramiko.SSHException: SFTP connection failed, or the reconnect failed with a paramiko error
+
+        .. versionadded:: 8.4.0
+
+    .. py:method:: rmdir(path)
+
+        Remove an empty directory using SFTP session.
+
+        :param path: directory path
+        :type path: ``str | pathlib.PurePath``
+        :raises OSError: the directory does not exist, is not empty, or the server refused the request.
+            SSH session was closed and the reconnect failed with a socket error
+        :raises ConnectionError: SSH session was closed and the reconnect failed
+        :raises paramiko.SSHException: SFTP connection failed, or the reconnect failed with a paramiko error
+
+        .. versionadded:: 8.4.0
+
+    .. py:method:: remove(path)
+
+        Remove a file using SFTP session.
+
+        A symbolic link is removed itself, not the path it points to.
+
+        :param path: file path
+        :type path: ``str | pathlib.PurePath``
+        :raises OSError: the path does not exist, is a directory, or the server refused the request.
+            SSH session was closed and the reconnect failed with a socket error
+        :raises ConnectionError: SSH session was closed and the reconnect failed
+        :raises paramiko.SSHException: SFTP connection failed, or the reconnect failed with a paramiko error
+
+        .. versionadded:: 8.4.0
+
+    .. py:method:: posix_rename(source, dest)
+
+        Rename a file or directory using SFTP session.
+
+        It works like `os.replace`: an existing destination is replaced.
+        The replacement is atomic, and a symbolic link at the destination is replaced rather than followed.
+        The server has to support the ``posix-rename@openssh.com`` extension.
+
+        :param source: existing path
+        :type source: ``str | pathlib.PurePath``
+        :param dest: new path
+        :type dest: ``str | pathlib.PurePath``
+        :raises OSError: the server lacks the extension, the source does not exist, or the server refused the request.
+            SSH session was closed and the reconnect failed with a socket error
+        :raises ConnectionError: SSH session was closed and the reconnect failed
+        :raises paramiko.SSHException: SFTP connection failed, or the reconnect failed with a paramiko error
+
+        .. versionadded:: 8.4.0
 
     **Non standard methods:**
 

@@ -2004,6 +2004,22 @@ class SSHClientBase(api.ExecHelper):
         """
         return self._sftp.stat(pathlib.PurePath(path).as_posix())  # pragma: no cover
 
+    def lstat(self, path: SupportPathT) -> paramiko.sftp_attr.SFTPAttributes:
+        """Get stat info for path without following symlinks.
+
+        :param path: Filesystem object path.
+        :type path: str | pathlib.PurePath
+        :return: stat like information for the remote path itself, a symbolic link included.
+        :rtype: paramiko.sftp_attr.SFTPAttributes
+        :raises OSError: The path does not exist, or the server refused the request.
+            SSH session was closed and the reconnect failed with a socket error.
+        :raises ConnectionError: SSH session was closed and the reconnect failed.
+        :raises paramiko.SSHException: SFTP connection failed, or the reconnect failed with a paramiko error.
+
+        .. versionadded:: 8.4.0
+        """
+        return self._sftp.lstat(pathlib.PurePath(path).as_posix())
+
     def utime(self, path: SupportPathT, times: tuple[int, int] | None = None) -> None:
         """Set atime, mtime.
 
@@ -2113,3 +2129,73 @@ class SSHClientBase(api.ExecHelper):
         :type gid: int
         """
         self._sftp.chown(path=pathlib.PurePath(path).as_posix(), uid=uid, gid=gid)  # pragma: no cover
+
+    def sftp_mkdir(self, path: SupportPathT, *, mode: int = 0o777) -> None:
+        """Create one directory using SFTP session.
+
+        It works like `os.mkdir`.
+        Missing parent directories are not created, and an existing path is an error.
+        :meth:`mkdir` is the command-based form that creates the parents and accepts an existing directory.
+
+        :param path: Directory path.
+        :type path: str | pathlib.PurePath
+        :param mode: Permissions of the new directory. The server may apply its umask to them.
+        :type mode: int
+        :raises OSError: The path exists, its parent is missing, or the server refused the request.
+            SSH session was closed and the reconnect failed with a socket error.
+        :raises ConnectionError: SSH session was closed and the reconnect failed.
+        :raises paramiko.SSHException: SFTP connection failed, or the reconnect failed with a paramiko error.
+
+        .. versionadded:: 8.4.0
+        """
+        self._sftp.mkdir(pathlib.PurePath(path).as_posix(), mode)
+
+    def rmdir(self, path: SupportPathT) -> None:
+        """Remove an empty directory using SFTP session.
+
+        :param path: Directory path.
+        :type path: str | pathlib.PurePath
+        :raises OSError: The directory does not exist, is not empty, or the server refused the request.
+            SSH session was closed and the reconnect failed with a socket error.
+        :raises ConnectionError: SSH session was closed and the reconnect failed.
+        :raises paramiko.SSHException: SFTP connection failed, or the reconnect failed with a paramiko error.
+
+        .. versionadded:: 8.4.0
+        """
+        self._sftp.rmdir(pathlib.PurePath(path).as_posix())
+
+    def remove(self, path: SupportPathT) -> None:
+        """Remove a file using SFTP session.
+
+        A symbolic link is removed itself, not the path it points to.
+
+        :param path: File path.
+        :type path: str | pathlib.PurePath
+        :raises OSError: The path does not exist, is a directory, or the server refused the request.
+            SSH session was closed and the reconnect failed with a socket error.
+        :raises ConnectionError: SSH session was closed and the reconnect failed.
+        :raises paramiko.SSHException: SFTP connection failed, or the reconnect failed with a paramiko error.
+
+        .. versionadded:: 8.4.0
+        """
+        self._sftp.remove(pathlib.PurePath(path).as_posix())
+
+    def posix_rename(self, source: SupportPathT, dest: SupportPathT) -> None:
+        """Rename a file or directory using SFTP session.
+
+        It works like `os.replace`: an existing destination is replaced.
+        The replacement is atomic, and a symbolic link at the destination is replaced rather than followed.
+        The server has to support the ``posix-rename@openssh.com`` extension.
+
+        :param source: Existing path.
+        :type source: str | pathlib.PurePath
+        :param dest: New path.
+        :type dest: str | pathlib.PurePath
+        :raises OSError: The server lacks the extension, the source does not exist, or the server refused the request.
+            SSH session was closed and the reconnect failed with a socket error.
+        :raises ConnectionError: SSH session was closed and the reconnect failed.
+        :raises paramiko.SSHException: SFTP connection failed, or the reconnect failed with a paramiko error.
+
+        .. versionadded:: 8.4.0
+        """
+        self._sftp.posix_rename(pathlib.PurePath(source).as_posix(), pathlib.PurePath(dest).as_posix())

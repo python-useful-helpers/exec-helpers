@@ -210,7 +210,7 @@ class TestSftp(unittest.TestCase):
 @pytest.fixture
 def sftp_client(paramiko_ssh_client, ssh_auth_logger, get_logger) -> tuple[exec_helpers.SSHClient, mock.Mock]:
     """Create the client and the SFTP session mock it opens."""
-    sftp = mock.Mock()
+    sftp = mock.create_autospec(paramiko.SFTPClient, instance=True)
     transport = mock.Mock(open_sftp_client=mock.Mock(return_value=sftp))
     paramiko_ssh_client.return_value = mock.Mock(get_transport=mock.Mock(return_value=transport))
     ssh = exec_helpers.SSHClient(
@@ -320,3 +320,48 @@ def test_download(mocker, tmp_path, sftp_client, remote_isdir, remote_exists, do
         sftp.get.assert_called_once_with("/etc/environment", target.as_posix())
     else:
         sftp.get.assert_not_called()
+
+
+SFTP_CALLS = [
+    pytest.param("lstat", (pathlib.PurePath("/etc/link"),), {}, "lstat", ("/etc/link",), id="lstat"),
+    pytest.param("sftp_mkdir", ("/tmp/new",), {}, "mkdir", ("/tmp/new", 0o777), id="sftp_mkdir"),
+    pytest.param(
+        "sftp_mkdir",
+        (pathlib.PurePath("/tmp/new"),),
+        {"mode": 0o700},
+        "mkdir",
+        ("/tmp/new", 0o700),
+        id="sftp_mkdir_mode",
+    ),
+    pytest.param("rmdir", (pathlib.PurePath("/tmp/new"),), {}, "rmdir", ("/tmp/new",), id="rmdir"),
+    pytest.param("remove", (pathlib.PurePath("/tmp/file"),), {}, "remove", ("/tmp/file",), id="remove"),
+    pytest.param(
+        "posix_rename",
+        (pathlib.PurePath("/tmp/file.tmp"), "/tmp/file"),
+        {},
+        "posix_rename",
+        ("/tmp/file.tmp", "/tmp/file"),
+        id="posix_rename",
+    ),
+]
+
+
+@pytest.mark.parametrize(("method", "args", "kwargs", "sftp_method", "sftp_args"), SFTP_CALLS)
+def test_sftp_call(sftp_client, method, args, kwargs, sftp_method, sftp_args) -> None:
+    """The call is passed to the SFTP session with POSIX paths, and lstat returns its result."""
+    ssh, sftp = sftp_client
+    expected = sftp.lstat.return_value if method == "lstat" else None
+
+    assert getattr(ssh, method)(*args, **kwargs) is expected
+    getattr(sftp, sftp_method).assert_called_once_with(*sftp_args)
+
+
+@pytest.mark.parametrize(("method", "args", "kwargs", "sftp_method", "sftp_args"), SFTP_CALLS)
+def test_sftp_call_error(sftp_client, method, args, kwargs, sftp_method, sftp_args) -> None:
+    """An error of the SFTP session is raised to the caller."""
+    ssh, sftp = sftp_client
+    getattr(sftp, sftp_method).side_effect = OSError("No such file")
+
+    with pytest.raises(OSError, match="No such file"):
+        getattr(ssh, method)(*args, **kwargs)
+    getattr(sftp, sftp_method).assert_called_once_with(*sftp_args)
